@@ -6655,8 +6655,9 @@ min-width: 0;
       );
     }
 
-    if (!isRunningStandalone() && !sessionStorage.getItem("dismiss_install_prompt")) {
-      installPromptModal.classList.add("active");
+if (!isRunningStandalone()) {
+  installPromptModal.classList.add("active");
+}
     }
 
     installModalCloseBtn.addEventListener("click", () => {

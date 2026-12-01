@@ -6635,6 +6635,47 @@ min-width: 0;
     document.addEventListener("gesturestart", (e) => {
       e.preventDefault();
     });
+    // ==================== 開啟時詢問加入主畫面 ====================
+    const installPromptModal = document.getElementById("install-prompt-modal");
+    const installModalCloseBtn = document.getElementById("install-modal-close-btn");
+    const installAddBtn = document.getElementById("install-add-btn");
+    const installIosGuide = document.getElementById("install-ios-guide");
+
+    let deferredInstallPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function isRunningStandalone() {
+      return (
+        window.navigator.standalone === true ||
+        window.matchMedia("(display-mode: standalone)").matches
+      );
+    }
+
+    if (!isRunningStandalone() && !sessionStorage.getItem("dismiss_install_prompt")) {
+      installPromptModal.classList.add("active");
+    }
+
+    installModalCloseBtn.addEventListener("click", () => {
+      installPromptModal.classList.remove("active");
+      sessionStorage.setItem("dismiss_install_prompt", "1");
+    });
+
+    installAddBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        // Android / Chrome 支援一鍵跳出系統安裝視窗
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installPromptModal.classList.remove("active");
+      } else {
+        // iOS Safari 因系統安全限制無法由網頁直接觸發安裝，顯示引導步驟
+        installIosGuide.style.display = "block";
+      }
+    });
     // 初次載入渲染
     switchTab("fridge");
   </script>

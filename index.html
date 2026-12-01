@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -1296,6 +1294,8 @@
       padding: 18px 16px;
       margin-bottom: 16px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      min-width: 0;
+      max-width: 100%;
     }
 
     .section-title {
@@ -1308,6 +1308,8 @@
 
     /* 表單元件 */
     .form-group {
+      min-width: 0;
+      max-width: 100%;
       margin-bottom: 18px;
     }
 
@@ -1328,6 +1330,7 @@
 
     .form-row .form-group {
       margin-bottom: 0;
+      min-width: 0;
     }
 
     .form-label-row {
@@ -1358,8 +1361,10 @@
     }
 
     .text-input {
-min-width: 0;
+      min-width: 0;
+      max-width: 100%;
       -webkit-appearance: none;
+      appearance: none;
       width: 100%;
       padding: 12px 14px;
       font-size: 15px;
@@ -2368,7 +2373,8 @@ min-width: 0;
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
-/* ==================== Mobile-First & iPhone 安全區域適配 ==================== */
+
+    /* ==================== Mobile-First & iPhone 安全區域適配 ==================== */
     html,
     body {
       touch-action: manipulation;
@@ -2457,6 +2463,73 @@ min-width: 0;
     .custom-select {
       font-size: 16px;
       min-height: 46px;
+    }
+
+    /* 修正 iOS Safari 日期輸入框（保存期限）超出卡片框線的問題 */
+    input[type="date"].text-input {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 46px;
+      padding: 11px 14px;
+      line-height: 1.4;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: left;
+    }
+
+    input[type="date"].text-input::-webkit-date-and-time-value {
+      text-align: left;
+    }
+
+    /* 加入主畫面彈出視窗樣式 */
+    .install-modal-box {
+      position: relative;
+      padding-top: 32px;
+    }
+
+    .install-modal-close-left {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background-color: #f3f4f6;
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .install-modal-close-left:hover {
+      background-color: #e5e7eb;
+      color: var(--text-main);
+    }
+
+    .install-ios-guide {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background-color: #f9fafb;
+      border: 1px solid var(--border-color);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-main);
+      text-align: left;
+    }
+
+    .install-ios-guide.show {
+      display: block;
     }
 
     button,
@@ -3314,7 +3387,8 @@ min-width: 0;
         <button type="button" id="close-unused-expiring-footer-btn" class="modal-btn-yes" style="width: 100%;">關閉</button>
       </div>
     </div>
-<!-- 開啟連結時詢問是否加入主畫面彈出視窗 -->
+
+    <!-- 開啟連結時詢問是否加入主畫面彈出視窗 -->
     <div id="install-prompt-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
       <div class="modal-box install-modal-box">
         <button type="button" id="install-modal-close-btn" class="install-modal-close-left" aria-label="繼續使用網頁版">✕</button>
@@ -3334,6 +3408,7 @@ min-width: 0;
         </div>
       </div>
     </div>
+
     <!-- 提示訊息 Toast -->
     <div id="toast" class="toast"></div>
 
@@ -6222,7 +6297,7 @@ min-width: 0;
         });
       }
 
-      recipeDetailStepsEl.innerHTML = "";
+recipeDetailStepsEl.innerHTML = "";
       if (!recipe.cookSteps || recipe.cookSteps.length === 0) {
         recipeDetailStepsEl.innerHTML = `<span class="empty-inline-text">無烹飪步驟紀錄</span>`;
       } else {
@@ -6631,14 +6706,16 @@ min-width: 0;
       saveJSON(STORAGE_KEY, foods);
       switchTab("fridge");
     });
-// 禁止 iOS 雙指捏合縮放手勢，維持原生 App 手感
+
+    // 禁止 iOS 雙指捏合縮放手勢，維持原生 App 手感
     document.addEventListener("gesturestart", (e) => {
       e.preventDefault();
     });
-  </script>
+
     // 初次載入渲染
     switchTab("fridge");
-  // ==================== 開啟連結時詢問加入主畫面 ====================
+
+    // ==================== 開啟連結時詢問加入主畫面 ====================
     const installPromptModal = document.getElementById("install-prompt-modal");
     const installModalCloseBtn = document.getElementById("install-modal-close-btn");
     const installAddBtn = document.getElementById("install-add-btn");
@@ -6677,7 +6754,7 @@ min-width: 0;
     });
 
     installAddBtn.addEventListener("click", async () => {
-      // Android / 桌機版 Chrome、Edge 等支援原生安裝提示的瀏覽器
+      // Android / 桌機 Chrome、Edge 等支援原生安裝提示的瀏覽器
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choiceResult = await deferredInstallPrompt.userChoice;
@@ -6707,5 +6784,3 @@ min-width: 0;
   </script>
 </body>
 </html>
-
-      

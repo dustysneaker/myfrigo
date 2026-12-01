@@ -1358,6 +1358,8 @@
     }
 
     .text-input {
+min-width: 0;
+      -webkit-appearance: none;
       width: 100%;
       padding: 12px 14px;
       font-size: 15px;
@@ -3312,7 +3314,26 @@
         <button type="button" id="close-unused-expiring-footer-btn" class="modal-btn-yes" style="width: 100%;">關閉</button>
       </div>
     </div>
-
+<!-- 開啟連結時詢問是否加入主畫面彈出視窗 -->
+    <div id="install-prompt-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="modal-box install-modal-box">
+        <button type="button" id="install-modal-close-btn" class="install-modal-close-left" aria-label="繼續使用網頁版">✕</button>
+        <div class="modal-icon">📱</div>
+        <div id="install-modal-title" class="modal-title">將「我的冰箱」加入主畫面？</div>
+        <p class="modal-desc" style="margin-bottom: 16px;">
+          加入主畫面後，可像原生 App 一樣全螢幕快速開啟使用。
+        </p>
+        <button type="button" id="install-add-btn" class="modal-btn-yes" style="width: 100%; min-height: 44px;">
+          加入主畫面
+        </button>
+        <div id="install-ios-guide" class="install-ios-guide">
+          <strong>iPhone Safari 操作步驟：</strong><br />
+          1. 點擊瀏覽器底部的「分享」按鈕（方框向上箭頭）<br />
+          2. 往下滑並選擇「加入主畫面」<br />
+          3. 點擊右上角「新增」即可完成
+        </div>
+      </div>
+    </div>
     <!-- 提示訊息 Toast -->
     <div id="toast" class="toast"></div>
 

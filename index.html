@@ -6635,48 +6635,51 @@ min-width: 0;
     document.addEventListener("gesturestart", (e) => {
       e.preventDefault();
     });
-    // ==================== 開啟時詢問加入主畫面 ====================
-    const installPromptModal = document.getElementById("install-prompt-modal");
-    const installModalCloseBtn = document.getElementById("install-modal-close-btn");
-    const installAddBtn = document.getElementById("install-add-btn");
-    const installIosGuide = document.getElementById("install-ios-guide");
+<script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const modal = document.getElementById("install-prompt-modal");
+      const closeBtn = document.getElementById("install-modal-close-btn");
+      const addBtn = document.getElementById("install-add-btn");
+      const iosGuide = document.getElementById("install-ios-guide");
 
-    let deferredInstallPrompt = null;
-
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-    });
-
-    function isRunningStandalone() {
-      return (
-        window.navigator.standalone === true ||
-        window.matchMedia("(display-mode: standalone)").matches
-      );
-    }
-
-if (!isRunningStandalone()) {
-  installPromptModal.classList.add("active");
-}
-    }
-
-    installModalCloseBtn.addEventListener("click", () => {
-      installPromptModal.classList.remove("active");
-      sessionStorage.setItem("dismiss_install_prompt", "1");
-    });
-
-    installAddBtn.addEventListener("click", async () => {
-      if (deferredInstallPrompt) {
-        // Android / Chrome 支援一鍵跳出系統安裝視窗
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        installPromptModal.classList.remove("active");
-      } else {
-        // iOS Safari 因系統安全限制無法由網頁直接觸發安裝，顯示引導步驟
-        installIosGuide.style.display = "block";
+      if (!modal || !closeBtn || !addBtn) {
+        alert("找不到加入主畫面視窗的 HTML，請確認 HTML 是否貼在 <div id=\"toast\"> 上方");
+        return;
       }
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+
+      const isStandalone =
+        window.navigator.standalone === true ||
+        window.matchMedia("(display-mode: standalone)").matches;
+
+      if (!isStandalone) {
+        modal.style.display = "flex";
+        modal.classList.add("active");
+      }
+
+      closeBtn.addEventListener("click", () => {
+        modal.style.display = "none";
+        modal.classList.remove("active");
+      });
+
+      addBtn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          modal.style.display = "none";
+          modal.classList.remove("active");
+        } else if (iosGuide) {
+          iosGuide.style.display = "block";
+        }
+      });
     });
+  </script>
     // 初次載入渲染
     switchTab("fridge");
   </script>

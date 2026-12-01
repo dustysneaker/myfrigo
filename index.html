@@ -6635,53 +6635,75 @@ min-width: 0;
     document.addEventListener("gesturestart", (e) => {
       e.preventDefault();
     });
-<script>
-    window.addEventListener("DOMContentLoaded", () => {
-      const modal = document.getElementById("install-prompt-modal");
-      const closeBtn = document.getElementById("install-modal-close-btn");
-      const addBtn = document.getElementById("install-add-btn");
-      const iosGuide = document.getElementById("install-ios-guide");
-
-      if (!modal || !closeBtn || !addBtn) {
-        alert("找不到加入主畫面視窗的 HTML，請確認 HTML 是否貼在 <div id=\"toast\"> 上方");
-        return;
-      }
-
-      let deferredPrompt = null;
-      window.addEventListener("beforeinstallprompt", (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-      });
-
-      const isStandalone =
-        window.navigator.standalone === true ||
-        window.matchMedia("(display-mode: standalone)").matches;
-
-      if (!isStandalone) {
-        modal.style.display = "flex";
-        modal.classList.add("active");
-      }
-
-      closeBtn.addEventListener("click", () => {
-        modal.style.display = "none";
-        modal.classList.remove("active");
-      });
-
-      addBtn.addEventListener("click", async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          modal.style.display = "none";
-          modal.classList.remove("active");
-        } else if (iosGuide) {
-          iosGuide.style.display = "block";
-        }
-      });
-    });
   </script>
     // 初次載入渲染
     switchTab("fridge");
+  // ==================== 開啟連結時詢問加入主畫面 ====================
+    const installPromptModal = document.getElementById("install-prompt-modal");
+    const installModalCloseBtn = document.getElementById("install-modal-close-btn");
+    const installAddBtn = document.getElementById("install-add-btn");
+    const installIosGuide = document.getElementById("install-ios-guide");
+
+    let deferredInstallPrompt = null;
+
+    function isStandaloneMode() {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIOSDevice() {
+      return (
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      );
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installPromptModal.classList.remove("active");
+      showToast("已將「我的冰箱」加入主畫面");
+    });
+
+    installModalCloseBtn.addEventListener("click", () => {
+      installPromptModal.classList.remove("active");
+      installIosGuide.classList.remove("show");
+    });
+
+    installAddBtn.addEventListener("click", async () => {
+      // Android / 桌機版 Chrome、Edge 等支援原生安裝提示的瀏覽器
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choiceResult = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choiceResult && choiceResult.outcome === "accepted") {
+          installPromptModal.classList.remove("active");
+          showToast("已加入主畫面");
+        }
+        return;
+      }
+
+      // iPhone / iPad Safari 或不支援自動彈出原生安裝的瀏覽器：顯示對應操作引導
+      if (!isIOSDevice()) {
+        installIosGuide.innerHTML =
+          "<strong>瀏覽器加入主畫面步驟：</strong><br />" +
+          "1. 點擊瀏覽器右上角的「選單（⋮ 或 ⋯）」<br />" +
+          "2. 選擇「加到主畫面」或「安裝應用程式」<br />" +
+          "3. 確認新增即可從桌面快速開啟";
+      }
+      installIosGuide.classList.add("show");
+    });
+
+    // 若目前是以網頁瀏覽器開啟（非已安裝的主畫面全螢幕模式），開啟時立即彈出詢問
+    if (!isStandaloneMode()) {
+      installPromptModal.classList.add("active");
+    }
   </script>
 </body>
 </html>

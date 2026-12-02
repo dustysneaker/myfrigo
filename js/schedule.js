@@ -292,8 +292,9 @@ function renderScheduleDayView() {
 
       items.forEach((entry) => {
         const info = getResolvedScheduleRecipe(entry);
+        const isCompleted = Boolean(entry.completed);
         const row = document.createElement("div");
-        row.className = "scheduled-recipe-row";
+        row.className = `scheduled-recipe-row ${isCompleted ? "is-completed" : ""}`;
         if (info.exists) {
           row.addEventListener("click", () => openRecipeDetailView(info.id, "schedule", entry.id));
         }
@@ -310,6 +311,20 @@ function renderScheduleDayView() {
           thumb.appendChild(img);
         } else {
           thumb.textContent = "🥗";
+        }
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "scheduled-recipe-name";
+        nameSpan.textContent = info.name;
+
+        left.appendChild(thumb);
+        left.appendChild(nameSpan);
+
+        if (isCompleted) {
+          const doneTag = document.createElement("span");
+          doneTag.className = "schedule-done-badge";
+          doneTag.textContent = "完成";
+          left.appendChild(doneTag);
         }
 
         const nameSpan = document.createElement("span");
@@ -406,8 +421,9 @@ function renderScheduleWeekView() {
 
         items.forEach((entry) => {
           const info = getResolvedScheduleRecipe(entry);
+          const isCompleted = Boolean(entry.completed);
           const pill = document.createElement("div");
-          pill.className = "week-recipe-pill";
+          pill.className = `week-recipe-pill ${isCompleted ? "is-completed" : ""}`;
           if (info.exists) {
             pill.addEventListener("click", () => openRecipeDetailView(info.id, "schedule", entry.id));
           }
@@ -426,6 +442,12 @@ function renderScheduleWeekView() {
           });
 
           pill.appendChild(label);
+          if (isCompleted) {
+            const doneTag = document.createElement("span");
+            doneTag.className = "schedule-done-badge compact";
+            doneTag.textContent = "完成";
+            pill.appendChild(doneTag);
+          }
           pill.appendChild(delBtn);
           chipsBox.appendChild(pill);
         });
@@ -726,6 +748,13 @@ scheduleDetailCompleteBtn.addEventListener("click", () => {
   const nextCount = currentCount + 1;
   recipes[idx].completedCount = nextCount;
   saveJSON(RECIPES_KEY, recipes);
+  if (currentScheduleEntryId) {
+    const sIdx = schedules.findIndex((s) => s.id === currentScheduleEntryId);
+    if (sIdx !== -1) {
+      schedules[sIdx].completed = true;
+      saveJSON(SCHEDULE_KEY, schedules);
+    }
+  }
 
   recipeDetailDoneBadgeEl.textContent = `已做${nextCount}次`;
   recipeDetailDoneBadgeEl.style.display = "inline-flex";

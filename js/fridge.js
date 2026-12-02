@@ -230,8 +230,6 @@ function renderMainView() {
     const remHTML = createFractionHTML(item.remaining);
     if (item.remaining <= 0) {
       qtyEl.textContent = `原數量 ${item.quantity}`;
-    } else if (item.remaining < item.quantity) {
-      qtyEl.innerHTML = `剩 ${remHTML} / ${item.quantity}`;
     } else {
       qtyEl.innerHTML = `數量 ${remHTML}`;
     }

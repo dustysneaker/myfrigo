@@ -1174,7 +1174,48 @@ header h1 {
   background: #fee2e2;
   color: var(--danger);
 }
+/* 已完成排程的灰色樣式與「完成」小標籤 */
+.scheduled-recipe-row.is-completed {
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+}
 
+.scheduled-recipe-row.is-completed .scheduled-recipe-name {
+  color: #9ca3af;
+}
+
+.scheduled-recipe-row.is-completed .scheduled-thumb {
+  opacity: 0.65;
+  filter: grayscale(60%);
+}
+
+.week-recipe-pill.is-completed {
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+  color: #9ca3af;
+}
+
+.week-recipe-pill.is-completed:hover {
+  border-color: #9ca3af;
+}
+
+.schedule-done-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: #e5e7eb;
+  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.schedule-done-badge.compact {
+  font-size: 10px;
+  padding: 1px 6px;
+}
 /* ==================== 9. 子頁面頂部列與表單卡片 ==================== */
 .sub-header {
   display: flex;

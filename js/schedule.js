@@ -293,6 +293,7 @@ function renderScheduleDayView() {
       items.forEach((entry) => {
         const info = getResolvedScheduleRecipe(entry);
         const isCompleted = Boolean(entry.completed);
+
         const row = document.createElement("div");
         row.className = `scheduled-recipe-row ${isCompleted ? "is-completed" : ""}`;
         if (info.exists) {
@@ -326,13 +327,6 @@ function renderScheduleDayView() {
           doneTag.textContent = "完成";
           left.appendChild(doneTag);
         }
-
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "scheduled-recipe-name";
-        nameSpan.textContent = info.name;
-
-        left.appendChild(thumb);
-        left.appendChild(nameSpan);
 
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
@@ -422,6 +416,7 @@ function renderScheduleWeekView() {
         items.forEach((entry) => {
           const info = getResolvedScheduleRecipe(entry);
           const isCompleted = Boolean(entry.completed);
+
           const pill = document.createElement("div");
           pill.className = `week-recipe-pill ${isCompleted ? "is-completed" : ""}`;
           if (info.exists) {
@@ -748,6 +743,7 @@ scheduleDetailCompleteBtn.addEventListener("click", () => {
   const nextCount = currentCount + 1;
   recipes[idx].completedCount = nextCount;
   saveJSON(RECIPES_KEY, recipes);
+
   if (currentScheduleEntryId) {
     const sIdx = schedules.findIndex((s) => s.id === currentScheduleEntryId);
     if (sIdx !== -1) {
@@ -977,7 +973,8 @@ confirmScheduleModalBtn.addEventListener("click", () => {
     meal: scheduleModalMeal,
     recipeId: recipe.id,
     recipeName: recipe.name,
-    recipePhoto: recipe.photo || ""
+    recipePhoto: recipe.photo || "",
+    completed: false
   });
   saveJSON(SCHEDULE_KEY, schedules);
   selectedScheduleDate = chosenDate;

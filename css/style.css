@@ -2440,3 +2440,97 @@ a,
 label {
   touch-action: manipulation;
 }
+/* ==================== 14. 類別兩排五格、單行統計與額外扣除食材彈窗 ==================== */
+/* 十個食材類別固定排成兩排、每排五個 */
+#add-category-grid,
+#shopping-category-grid,
+#recipe-ing-category-grid,
+#detail-category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#add-category-grid .pill-option,
+#shopping-category-grid .pill-option,
+#recipe-ing-category-grid .pill-option,
+#detail-category-grid .pill-option {
+  padding: 8px 2px;
+  font-size: 11.5px;
+  text-align: center;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 首頁統計標籤保持單行 */
+.stats-row-top .stat-cell {
+  padding: 14px 4px;
+}
+
+.stats-row-top .stat-label {
+  white-space: nowrap;
+}
+
+/* 完成料理彈窗：分區捲動與其他食材展開份額加減器 */
+.remove-fridge-scroll {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.remove-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.remove-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.extra-fridge-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color);
+  background-color: #f9fafb;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.extra-fridge-item-card.checked {
+  background-color: #ecfdf5;
+  border-color: var(--primary);
+}
+
+.extra-fridge-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.extra-fridge-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #a7f3d0;
+}
+
+.extra-stepper-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #047857;
+}

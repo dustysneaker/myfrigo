@@ -919,6 +919,36 @@
       </div>
     </div>
 
+    <!-- 食譜照片放大縮小裁切彈出視窗 -->
+    <div id="recipe-crop-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
+      <div class="modal-box filter-modal-box" style="max-width: 360px;">
+        <div class="filter-modal-header">
+          <h3 id="crop-modal-title">調整食譜照片</h3>
+          <button type="button" id="close-crop-modal-btn" class="filter-modal-close" aria-label="關閉">✕</button>
+        </div>
+
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-align: center;">
+          拖曳照片移動位置，滑動下方拉桿或雙指捏合放大縮小
+        </p>
+
+        <div id="crop-stage" class="crop-stage">
+          <img id="crop-preview-img" src="" alt="裁切預覽" draggable="false" />
+          <div class="crop-circle-guide"></div>
+        </div>
+
+        <div class="crop-zoom-controls">
+          <button type="button" id="crop-zoom-minus" class="crop-zoom-btn" aria-label="縮小">−</button>
+          <input type="range" id="crop-zoom-slider" class="range-slider crop-zoom-slider" min="1" max="3" step="0.01" value="1" />
+          <button type="button" id="crop-zoom-plus" class="crop-zoom-btn" aria-label="放大">+</button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-crop-btn" class="modal-btn-no">取消</button>
+          <button type="button" id="confirm-crop-btn" class="modal-btn-yes">確定裁切</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 開啟連結時詢問是否加入主畫面彈出視窗 -->
     <div id="install-prompt-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
       <div class="modal-box install-modal-box">

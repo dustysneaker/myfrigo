@@ -527,15 +527,222 @@ cancelRecipeAddBtn.addEventListener("click", () => {
   }
 });
 
-recipePhotoInput.addEventListener("change", async (e) => {
+// ==================== 食譜照片放大縮小裁切彈窗 ====================
+const recipeCropModal = document.getElementById("recipe-crop-modal");
+const closeCropModalBtn = document.getElementById("close-crop-modal-btn");
+const cropStageEl = document.getElementById("crop-stage");
+const cropPreviewImg = document.getElementById("crop-preview-img");
+const cropZoomMinusBtn = document.getElementById("crop-zoom-minus");
+const cropZoomSlider = document.getElementById("crop-zoom-slider");
+const cropZoomPlusBtn = document.getElementById("crop-zoom-plus");
+const cancelCropBtn = document.getElementById("cancel-crop-btn");
+const confirmCropBtn = document.getElementById("confirm-crop-btn");
+
+const CROP_STAGE_SIZE = 240;
+const CROP_CIRCLE_SIZE = 200;
+const CROP_EXPORT_SIZE = 200;
+
+let cropImageObj = null;
+let cropBaseScale = 1;
+let cropZoom = 1;
+let cropOffsetX = 0;
+let cropOffsetY = 0;
+
+let isMouseDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragStartOffsetX = 0;
+let dragStartOffsetY = 0;
+
+let cropTouchMode = null; // 'pan' | 'pinch'
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+function updateCropPreview() {
+  if (!cropImageObj) return;
+
+  const totalScale = cropBaseScale * cropZoom;
+  const renderW = cropImageObj.naturalWidth * totalScale;
+  const renderH = cropImageObj.naturalHeight * totalScale;
+
+  const maxOffX = Math.max(0, (renderW - CROP_CIRCLE_SIZE) / 2);
+  const maxOffY = Math.max(0, (renderH - CROP_CIRCLE_SIZE) / 2);
+
+  cropOffsetX = Math.min(maxOffX, Math.max(-maxOffX, cropOffsetX));
+  cropOffsetY = Math.min(maxOffY, Math.max(-maxOffY, cropOffsetY));
+
+  const imgLeft = CROP_STAGE_SIZE / 2 + cropOffsetX - renderW / 2;
+  const imgTop = CROP_STAGE_SIZE / 2 + cropOffsetY - renderH / 2;
+
+  cropPreviewImg.style.width = `${renderW}px`;
+  cropPreviewImg.style.height = `${renderH}px`;
+  cropPreviewImg.style.left = `${imgLeft}px`;
+  cropPreviewImg.style.top = `${imgTop}px`;
+
+  cropZoomSlider.value = String(cropZoom);
+  const pct = ((cropZoom - 1) / 2) * 100;
+  cropZoomSlider.style.background = `linear-gradient(to right, var(--primary) 0%, var(--primary) ${pct}%, #e5e7eb ${pct}%, #e5e7eb 100%)`;
+}
+
+function setCropZoom(newZoom) {
+  cropZoom = Math.min(3, Math.max(1, Math.round(newZoom * 100) / 100));
+  updateCropPreview();
+}
+
+function openRecipeCropModal(imgObj) {
+  cropImageObj = imgObj;
+  cropBaseScale = CROP_CIRCLE_SIZE / Math.min(imgObj.naturalWidth, imgObj.naturalHeight);
+  cropZoom = 1;
+  cropOffsetX = 0;
+  cropOffsetY = 0;
+  cropPreviewImg.src = imgObj.src;
+  updateCropPreview();
+  recipeCropModal.classList.add("active");
+}
+
+function closeRecipeCropModal() {
+  recipeCropModal.classList.remove("active");
+  cropImageObj = null;
+  isMouseDragging = false;
+  cropTouchMode = null;
+}
+
+recipePhotoInput.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
+  e.target.value = "";
   if (!file) return;
-  try {
-    draftRecipePhoto = await resizeImageToDataURL(file, 200);
-    renderRecipePhotoPreview();
-  } catch (err) {
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      openRecipeCropModal(img);
+    };
+    img.onerror = () => {
+      showToast("照片讀取失敗，請換一張試試");
+    };
+    img.src = ev.target.result;
+  };
+  reader.onerror = () => {
     showToast("照片讀取失敗，請換一張試試");
+  };
+  reader.readAsDataURL(file);
+});
+
+// 滑鼠拖曳與滾輪縮放（電腦版）
+cropStageEl.addEventListener("mousedown", (e) => {
+  if (!cropImageObj) return;
+  isMouseDragging = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  dragStartOffsetX = cropOffsetX;
+  dragStartOffsetY = cropOffsetY;
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isMouseDragging) return;
+  cropOffsetX = dragStartOffsetX + (e.clientX - dragStartX);
+  cropOffsetY = dragStartOffsetY + (e.clientY - dragStartY);
+  updateCropPreview();
+});
+
+window.addEventListener("mouseup", () => {
+  isMouseDragging = false;
+});
+
+cropStageEl.addEventListener("wheel", (e) => {
+  if (!cropImageObj) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.1 : -0.1;
+  setCropZoom(cropZoom + delta);
+}, { passive: false });
+
+// 單指拖曳與雙指捏合縮放（手機版）
+cropStageEl.addEventListener("touchstart", (e) => {
+  if (!cropImageObj) return;
+  if (e.touches.length === 1) {
+    cropTouchMode = "pan";
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+    dragStartOffsetX = cropOffsetX;
+    dragStartOffsetY = cropOffsetY;
+  } else if (e.touches.length === 2) {
+    cropTouchMode = "pinch";
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchStartDist = Math.hypot(dx, dy) || 1;
+    pinchStartZoom = cropZoom;
   }
+}, { passive: true });
+
+cropStageEl.addEventListener("touchmove", (e) => {
+  if (!cropImageObj) return;
+  e.preventDefault();
+  if (cropTouchMode === "pan" && e.touches.length === 1) {
+    cropOffsetX = dragStartOffsetX + (e.touches[0].clientX - dragStartX);
+    cropOffsetY = dragStartOffsetY + (e.touches[0].clientY - dragStartY);
+    updateCropPreview();
+  } else if (cropTouchMode === "pinch" && e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const currentDist = Math.hypot(dx, dy);
+    setCropZoom(pinchStartZoom * (currentDist / pinchStartDist));
+  }
+}, { passive: false });
+
+cropStageEl.addEventListener("touchend", (e) => {
+  if (e.touches.length === 1) {
+    cropTouchMode = "pan";
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+    dragStartOffsetX = cropOffsetX;
+    dragStartOffsetY = cropOffsetY;
+  } else if (e.touches.length === 0) {
+    cropTouchMode = null;
+  }
+});
+
+// 拉桿與 − / + 按鈕控制縮放
+cropZoomSlider.addEventListener("input", (e) => {
+  setCropZoom(Number(e.target.value));
+});
+
+cropZoomMinusBtn.addEventListener("click", () => {
+  setCropZoom(cropZoom - 0.2);
+});
+
+cropZoomPlusBtn.addEventListener("click", () => {
+  setCropZoom(cropZoom + 0.2);
+});
+
+closeCropModalBtn.addEventListener("click", closeRecipeCropModal);
+cancelCropBtn.addEventListener("click", closeRecipeCropModal);
+
+confirmCropBtn.addEventListener("click", () => {
+  if (!cropImageObj) return;
+
+  const totalScale = cropBaseScale * cropZoom;
+  const renderW = cropImageObj.naturalWidth * totalScale;
+  const renderH = cropImageObj.naturalHeight * totalScale;
+
+  const imgLeft = CROP_STAGE_SIZE / 2 + cropOffsetX - renderW / 2;
+  const imgTop = CROP_STAGE_SIZE / 2 + cropOffsetY - renderH / 2;
+  const boxLeft = (CROP_STAGE_SIZE - CROP_CIRCLE_SIZE) / 2;
+  const boxTop = (CROP_STAGE_SIZE - CROP_CIRCLE_SIZE) / 2;
+
+  const sx = (boxLeft - imgLeft) / totalScale;
+  const sy = (boxTop - imgTop) / totalScale;
+  const sSize = CROP_CIRCLE_SIZE / totalScale;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = CROP_EXPORT_SIZE;
+  canvas.height = CROP_EXPORT_SIZE;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(cropImageObj, sx, sy, sSize, sSize, 0, 0, CROP_EXPORT_SIZE, CROP_EXPORT_SIZE);
+
+  draftRecipePhoto = canvas.toDataURL("image/jpeg", 0.85);
+  renderRecipePhotoPreview();
+  closeRecipeCropModal();
 });
 
 clearRecipePhotoBtn.addEventListener("click", () => {

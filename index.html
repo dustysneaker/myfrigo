@@ -60,7 +60,7 @@
         <div class="stats-row-top">
           <button type="button" class="stat-cell clickable" id="stat-btn-used">
             <div class="stat-value primary" id="stat-used">0</div>
-            <div class="stat-label">本月已使用的食材數量</div>
+            <div class="stat-label">本月使用食材數量</div>
           </button>
           <button type="button" class="stat-cell clickable" id="stat-btn-expiring">
             <div class="stat-value warning" id="stat-expiring">0</div>
@@ -864,7 +864,7 @@
       </div>
     </div>
 
-    <!-- 完成排程料理後：詢問移除冰箱食材彈出視窗 -->
+<!-- 完成排程料理後：詢問移除冰箱食材彈出視窗 -->
     <div id="remove-fridge-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-fridge-title">
       <div class="modal-box filter-modal-box">
         <div class="filter-modal-header">
@@ -874,12 +874,25 @@
 
         <p id="remove-fridge-desc" style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;"></p>
 
-        <div class="filter-modal-sub" style="margin-top: 0;">
-          <span id="remove-fridge-selected-count">已勾選 0 項</span>
-          <button type="button" id="remove-fridge-toggle-all-btn" class="filter-clear-btn">全部取消</button>
-        </div>
+        <div class="remove-fridge-scroll">
+          <!-- 食譜中的食材 -->
+          <div id="recipe-fridge-section">
+            <div class="filter-modal-sub" style="margin-top: 0;">
+              <span class="remove-section-label">食譜中的食材（<span id="remove-fridge-selected-count">已勾選 0 項</span>）</span>
+              <button type="button" id="remove-fridge-toggle-all-btn" class="filter-clear-btn">全部取消</button>
+            </div>
+            <div id="remove-fridge-list" class="remove-section-list"></div>
+          </div>
 
-        <div id="remove-fridge-list" class="missing-list-scroll"></div>
+          <!-- 其他未在食譜中的冰箱食材 -->
+          <div id="extra-fridge-section">
+            <div class="filter-modal-sub">
+              <span class="remove-section-label">其他未在食譜中的食材</span>
+              <span id="extra-fridge-selected-count" style="font-weight: 700; color: var(--primary);">已勾選 0 項</span>
+            </div>
+            <div id="extra-fridge-list" class="remove-section-list"></div>
+          </div>
+        </div>
 
         <div class="modal-actions">
           <button type="button" id="skip-remove-fridge-btn" class="modal-btn-no">不用了</button>

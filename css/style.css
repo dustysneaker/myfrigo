@@ -2534,3 +2534,75 @@ label {
   font-weight: 700;
   color: #047857;
 }
+/* ==================== 15. 食譜照片裁切彈窗與圓形框線提示 ==================== */
+.crop-stage {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: #111827;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.crop-stage:active {
+  cursor: grabbing;
+}
+
+#crop-preview-img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.crop-circle-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 9999px rgba(17, 24, 39, 0.55);
+  pointer-events: none;
+}
+
+.crop-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.crop-zoom-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: #f3f4f6;
+  color: var(--text-main);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.crop-zoom-btn:hover {
+  background-color: #e5e7eb;
+}
+
+.crop-zoom-slider {
+  margin: 0;
+  flex: 1;
+}

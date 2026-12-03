@@ -50,13 +50,17 @@ const missingIngredientsListEl = document.getElementById("missing-ingredients-li
 const skipMissingBtn = document.getElementById("skip-missing-btn");
 const confirmMissingBtn = document.getElementById("confirm-missing-btn");
 
-// 完成料理後詢問移除冰箱食材彈窗
+// 完成料理後詢問移除冰箱食材彈窗（含食譜食材 + 其他未在食譜中的食材）
 const removeFridgeModal = document.getElementById("remove-fridge-modal");
 const closeRemoveFridgeModalBtn = document.getElementById("close-remove-fridge-modal-btn");
 const removeFridgeDescEl = document.getElementById("remove-fridge-desc");
+const recipeFridgeSectionEl = document.getElementById("recipe-fridge-section");
 const removeFridgeSelectedCountEl = document.getElementById("remove-fridge-selected-count");
 const removeFridgeToggleAllBtn = document.getElementById("remove-fridge-toggle-all-btn");
 const removeFridgeListEl = document.getElementById("remove-fridge-list");
+const extraFridgeSectionEl = document.getElementById("extra-fridge-section");
+const extraFridgeSelectedCountEl = document.getElementById("extra-fridge-selected-count");
+const extraFridgeListEl = document.getElementById("extra-fridge-list");
 const skipRemoveFridgeBtn = document.getElementById("skip-remove-fridge-btn");
 const confirmRemoveFridgeBtn = document.getElementById("confirm-remove-fridge-btn");
 
@@ -74,6 +78,7 @@ let scheduleModalMeal = "早餐";
 let rescheduleEntryId = null;
 let pendingMissingItems = [];
 let pendingRemoveFridgeItems = [];
+let pendingExtraFridgeItems = [];
 let lastCompletedToastMsg = "";
 
 // ==================== 未使用快到期的食材計算與彈窗 ====================
@@ -639,97 +644,262 @@ function buildRemoveFridgeCandidates(recipe) {
   return candidates;
 }
 
-function renderRemoveFridgeModal() {
-  const checkedCount = pendingRemoveFridgeItems.filter((i) => i.checked).length;
-  removeFridgeSelectedCountEl.textContent = `已勾選 ${checkedCount} 項`;
-  removeFridgeToggleAllBtn.textContent =
-    checkedCount === pendingRemoveFridgeItems.length ? "全部取消" : "全部勾選";
+function buildExtraFridgeCandidates(recipe) {
+  const recipeIngNormSet = new Set(
+    (recipe.ingredients || [])
+      .map((ing) => ing.name.trim().toLowerCase())
+      .filter(Boolean)
+  );
 
-  removeFridgeListEl.innerHTML = "";
+  const grouped = new Map();
+  foods.forEach((f) => {
+    if (f.remaining <= 0) return;
+    const cleanName = f.name.trim();
+    if (!cleanName) return;
+    const norm = cleanName.toLowerCase();
+    if (recipeIngNormSet.has(norm)) return;
 
-  pendingRemoveFridgeItems.forEach((item, idx) => {
-    const row = document.createElement("div");
-    row.className = `missing-item-row ${item.checked ? "checked" : ""}`;
-    row.addEventListener("click", () => {
-      pendingRemoveFridgeItems[idx].checked = !pendingRemoveFridgeItems[idx].checked;
-      renderRemoveFridgeModal();
-    });
-
-    const left = document.createElement("div");
-    left.className = "missing-item-left";
-
-    const checkbox = document.createElement("div");
-    checkbox.className = "missing-checkbox-box";
-    checkbox.textContent = item.checked ? "✓" : "";
-
-    const iconSpan = document.createElement("span");
-    iconSpan.textContent = categoryIcons[item.category] || "🍽️";
-
-    const textGroup = document.createElement("div");
-    textGroup.className = "remove-item-text-group";
-
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "missing-item-name";
-    nameSpan.textContent = item.name;
-
-    const subSpan = document.createElement("span");
-    subSpan.className = "remove-item-sub";
-    subSpan.innerHTML = `冰箱現有 ${createFractionHTML(item.fridgeRemaining)}`;
-
-    textGroup.appendChild(nameSpan);
-    textGroup.appendChild(subSpan);
-
-    left.appendChild(checkbox);
-    left.appendChild(iconSpan);
-    left.appendChild(textGroup);
-
-    const stepper = document.createElement("div");
-    stepper.className = "stepper mini";
-    stepper.addEventListener("click", (e) => e.stopPropagation());
-
-    const minusBtn = document.createElement("button");
-    minusBtn.type = "button";
-    minusBtn.className = "stepper-btn";
-    minusBtn.textContent = "−";
-    minusBtn.setAttribute("aria-label", `減少 ${item.name} 移除數量`);
-    minusBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (item.removeQty > 0.5) {
-        pendingRemoveFridgeItems[idx].removeQty =
-          Math.round((item.removeQty - 0.5) * 2) / 2;
-        renderRemoveFridgeModal();
+    if (!grouped.has(norm)) {
+      grouped.set(norm, {
+        name: cleanName,
+        category: f.category || "蔬菜",
+        fridgeRemaining: f.remaining,
+        earliestExpiry: f.expiry
+      });
+    } else {
+      const entry = grouped.get(norm);
+      entry.fridgeRemaining += f.remaining;
+      if (f.expiry < entry.earliestExpiry) {
+        entry.earliestExpiry = f.expiry;
       }
-    });
-
-    const valSpan = document.createElement("span");
-    valSpan.className = "stepper-value";
-    valSpan.innerHTML = createFractionHTML(item.removeQty);
-
-    const plusBtn = document.createElement("button");
-    plusBtn.type = "button";
-    plusBtn.className = "stepper-btn plus";
-    plusBtn.textContent = "+";
-    plusBtn.setAttribute("aria-label", `增加 ${item.name} 移除數量`);
-    plusBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      pendingRemoveFridgeItems[idx].removeQty =
-        Math.round((item.removeQty + 0.5) * 2) / 2;
-      renderRemoveFridgeModal();
-    });
-
-    stepper.appendChild(minusBtn);
-    stepper.appendChild(valSpan);
-    stepper.appendChild(plusBtn);
-
-    row.appendChild(left);
-    row.appendChild(stepper);
-    removeFridgeListEl.appendChild(row);
+    }
   });
+
+  return Array.from(grouped.values())
+    .sort((a, b) => a.earliestExpiry.localeCompare(b.earliestExpiry))
+    .map((entry) => {
+      const roundedRem = Math.round(entry.fridgeRemaining * 2) / 2;
+      return {
+        name: entry.name,
+        category: entry.category,
+        fridgeRemaining: roundedRem,
+        removeQty: roundedRem >= 1 ? 1 : 0.5,
+        checked: false
+      };
+    });
+}
+
+function renderRemoveFridgeModal() {
+  // 1. 食譜中的食材區塊
+  if (pendingRemoveFridgeItems.length === 0) {
+    recipeFridgeSectionEl.style.display = "none";
+  } else {
+    recipeFridgeSectionEl.style.display = "block";
+    const checkedCount = pendingRemoveFridgeItems.filter((i) => i.checked).length;
+    removeFridgeSelectedCountEl.textContent = `已勾選 ${checkedCount} 項`;
+    removeFridgeToggleAllBtn.textContent =
+      checkedCount === pendingRemoveFridgeItems.length ? "全部取消" : "全部勾選";
+
+    removeFridgeListEl.innerHTML = "";
+
+    pendingRemoveFridgeItems.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = `missing-item-row ${item.checked ? "checked" : ""}`;
+      row.addEventListener("click", () => {
+        pendingRemoveFridgeItems[idx].checked = !pendingRemoveFridgeItems[idx].checked;
+        renderRemoveFridgeModal();
+      });
+
+      const left = document.createElement("div");
+      left.className = "missing-item-left";
+
+      const checkbox = document.createElement("div");
+      checkbox.className = "missing-checkbox-box";
+      checkbox.textContent = item.checked ? "✓" : "";
+
+      const iconSpan = document.createElement("span");
+      iconSpan.textContent = categoryIcons[item.category] || "🍽️";
+
+      const textGroup = document.createElement("div");
+      textGroup.className = "remove-item-text-group";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "missing-item-name";
+      nameEl.textContent = item.name;
+
+      const subEl = document.createElement("span");
+      subEl.className = "remove-item-sub";
+      subEl.innerHTML = `冰箱現有 ${createFractionHTML(item.fridgeRemaining)}`;
+
+      textGroup.appendChild(nameEl);
+      textGroup.appendChild(subEl);
+
+      left.appendChild(checkbox);
+      left.appendChild(iconSpan);
+      left.appendChild(textGroup);
+
+      const stepper = document.createElement("div");
+      stepper.className = "stepper mini";
+      stepper.addEventListener("click", (e) => e.stopPropagation());
+
+      const minusBtn = document.createElement("button");
+      minusBtn.type = "button";
+      minusBtn.className = "stepper-btn";
+      minusBtn.textContent = "−";
+      minusBtn.setAttribute("aria-label", `減少 ${item.name} 移除數量`);
+      minusBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (item.removeQty > 0.5) {
+          pendingRemoveFridgeItems[idx].removeQty =
+            Math.round((item.removeQty - 0.5) * 2) / 2;
+          renderRemoveFridgeModal();
+        }
+      });
+
+      const valSpan = document.createElement("span");
+      valSpan.className = "stepper-value";
+      valSpan.innerHTML = createFractionHTML(item.removeQty);
+
+      const plusBtn = document.createElement("button");
+      plusBtn.type = "button";
+      plusBtn.className = "stepper-btn plus";
+      plusBtn.textContent = "+";
+      plusBtn.setAttribute("aria-label", `增加 ${item.name} 移除數量`);
+      plusBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pendingRemoveFridgeItems[idx].removeQty =
+          Math.round((item.removeQty + 0.5) * 2) / 2;
+        renderRemoveFridgeModal();
+      });
+
+      stepper.appendChild(minusBtn);
+      stepper.appendChild(valSpan);
+      stepper.appendChild(plusBtn);
+
+      row.appendChild(left);
+      row.appendChild(stepper);
+      removeFridgeListEl.appendChild(row);
+    });
+  }
+
+  // 2. 其他未在食譜中的食材區塊（勾選後在下方展開份額加減行）
+  if (pendingExtraFridgeItems.length === 0) {
+    extraFridgeSectionEl.style.display = "none";
+  } else {
+    extraFridgeSectionEl.style.display = "block";
+    const extraCheckedCount = pendingExtraFridgeItems.filter((i) => i.checked).length;
+    extraFridgeSelectedCountEl.textContent = `已勾選 ${extraCheckedCount} 項`;
+
+    extraFridgeListEl.innerHTML = "";
+
+    pendingExtraFridgeItems.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = `extra-fridge-item-card ${item.checked ? "checked" : ""}`;
+      card.addEventListener("click", () => {
+        pendingExtraFridgeItems[idx].checked = !pendingExtraFridgeItems[idx].checked;
+        renderRemoveFridgeModal();
+      });
+
+      const topRow = document.createElement("div");
+      topRow.className = "extra-fridge-item-top";
+
+      const left = document.createElement("div");
+      left.className = "missing-item-left";
+
+      const checkbox = document.createElement("div");
+      checkbox.className = "missing-checkbox-box";
+      checkbox.textContent = item.checked ? "✓" : "";
+
+      const iconSpan = document.createElement("span");
+      iconSpan.textContent = categoryIcons[item.category] || "🍽️";
+
+      const textGroup = document.createElement("div");
+      textGroup.className = "remove-item-text-group";
+
+      const extraNameEl = document.createElement("span");
+      extraNameEl.className = "missing-item-name";
+      extraNameEl.textContent = item.name;
+
+      const extraSubEl = document.createElement("span");
+      extraSubEl.className = "remove-item-sub";
+      extraSubEl.innerHTML = `冰箱現有 ${createFractionHTML(item.fridgeRemaining)}`;
+
+      textGroup.appendChild(extraNameEl);
+      textGroup.appendChild(extraSubEl);
+
+      left.appendChild(checkbox);
+      left.appendChild(iconSpan);
+      left.appendChild(textGroup);
+
+      const catBadge = document.createElement("span");
+      catBadge.className = "badge";
+      catBadge.textContent = item.category;
+
+      topRow.appendChild(left);
+      topRow.appendChild(catBadge);
+      card.appendChild(topRow);
+
+      // 勾選後才在食材下方顯示加減號填寫份額（最小單位 1/2）
+      if (item.checked) {
+        const stepperRow = document.createElement("div");
+        stepperRow.className = "extra-fridge-stepper-row";
+        stepperRow.addEventListener("click", (e) => e.stopPropagation());
+
+        const labelEl = document.createElement("span");
+        labelEl.className = "extra-stepper-label";
+        labelEl.textContent = "扣除份額（單位 1/2）";
+
+        const stepper = document.createElement("div");
+        stepper.className = "stepper mini";
+
+        const minusBtn = document.createElement("button");
+        minusBtn.type = "button";
+        minusBtn.className = "stepper-btn";
+        minusBtn.textContent = "−";
+        minusBtn.setAttribute("aria-label", `減少 ${item.name} 扣除份額`);
+        minusBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (item.removeQty > 0.5) {
+            pendingExtraFridgeItems[idx].removeQty =
+              Math.round((item.removeQty - 0.5) * 2) / 2;
+            renderRemoveFridgeModal();
+          }
+        });
+
+        const valSpan = document.createElement("span");
+        valSpan.className = "stepper-value";
+        valSpan.innerHTML = createFractionHTML(item.removeQty);
+
+        const plusBtn = document.createElement("button");
+        plusBtn.type = "button";
+        plusBtn.className = "stepper-btn plus";
+        plusBtn.textContent = "+";
+        plusBtn.setAttribute("aria-label", `增加 ${item.name} 扣除份額`);
+        plusBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          pendingExtraFridgeItems[idx].removeQty =
+            Math.round((item.removeQty + 0.5) * 2) / 2;
+          renderRemoveFridgeModal();
+        });
+
+        stepper.appendChild(minusBtn);
+        stepper.appendChild(valSpan);
+        stepper.appendChild(plusBtn);
+
+        stepperRow.appendChild(labelEl);
+        stepperRow.appendChild(stepper);
+        card.appendChild(stepperRow);
+      }
+
+      extraFridgeListEl.appendChild(card);
+    });
+  }
 }
 
 function finishCompleteFlowAndGoSchedule(toastText) {
   removeFridgeModal.classList.remove("active");
   pendingRemoveFridgeItems = [];
+  pendingExtraFridgeItems = [];
   currentScheduleEntryId = null;
   switchTab("schedule");
   showToast(toastText);
@@ -758,10 +928,13 @@ scheduleDetailCompleteBtn.addEventListener("click", () => {
   lastCompletedToastMsg = `已完成「${recipes[idx].name}」（已做${nextCount}次）`;
 
   const candidates = buildRemoveFridgeCandidates(recipes[idx]);
-  if (candidates.length > 0) {
+  const extraCandidates = buildExtraFridgeCandidates(recipes[idx]);
+
+  if (candidates.length > 0 || extraCandidates.length > 0) {
     pendingRemoveFridgeItems = candidates;
+    pendingExtraFridgeItems = extraCandidates;
     removeFridgeDescEl.textContent =
-      `已完成「${recipes[idx].name}」（已做${nextCount}次）。是否要將以下食譜食材從冰箱扣除或移除？`;
+      `已完成「${recipes[idx].name}」（已做${nextCount}次）。請確認要從冰箱扣除的食譜食材，並可勾選其他額外使用的食材：`;
     renderRemoveFridgeModal();
     removeFridgeModal.classList.add("active");
   } else {
@@ -786,7 +959,10 @@ skipRemoveFridgeBtn.addEventListener("click", () => {
 });
 
 confirmRemoveFridgeBtn.addEventListener("click", () => {
-  const selectedItems = pendingRemoveFridgeItems.filter((i) => i.checked);
+  const selectedItems = [
+    ...pendingRemoveFridgeItems.filter((i) => i.checked),
+    ...pendingExtraFridgeItems.filter((i) => i.checked)
+  ];
   let movedToUsedCount = 0;
 
   if (selectedItems.length > 0) {
@@ -917,13 +1093,13 @@ function renderMissingIngredientsModal() {
     const iconSpan = document.createElement("span");
     iconSpan.textContent = categoryIcons[item.category] || "🍽️";
 
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "missing-item-name";
-    nameSpan.textContent = item.name;
+    const missingNameEl = document.createElement("span");
+    missingNameEl.className = "missing-item-name";
+    missingNameEl.textContent = item.name;
 
     left.appendChild(checkbox);
     left.appendChild(iconSpan);
-    left.appendChild(nameSpan);
+    left.appendChild(missingNameEl);
 
     const catBadge = document.createElement("span");
     catBadge.className = "badge";
